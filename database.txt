@@ -1,0 +1,105 @@
+
+CREATE TABLE users (
+    user_id INT AUTO_INCREMENT PRIMARY KEY,
+    username VARCHAR(50) UNIQUE NOT NULL,
+    password_hash VARCHAR(255) NOT NULL,
+    role VARCHAR(20) DEFAULT 'admin'
+);
+
+
+
+
+CREATE TABLE buses (
+    bus_id INT AUTO_INCREMENT PRIMARY KEY,
+    bus_number VARCHAR(20) UNIQUE NOT NULL,
+    bus_name VARCHAR(100) NOT NULL,
+    bus_type VARCHAR(50),
+    total_seats INT NOT NULL
+);
+
+
+
+CREATE TABLE trips (
+    trip_id INT AUTO_INCREMENT PRIMARY KEY,
+    bus_id INT NOT NULL,
+    source VARCHAR(100) NOT NULL,
+    destination VARCHAR(100) NOT NULL,
+    journey_date DATE NOT NULL,
+    departure_time TIME NOT NULL,
+    arrival_time TIME NOT NULL,
+    fare DECIMAL(10,2) NOT NULL,
+    status VARCHAR(20) DEFAULT 'Scheduled',
+
+    FOREIGN KEY (bus_id)
+        REFERENCES buses(bus_id)
+);
+
+
+
+CREATE TABLE passengers (
+    passenger_id INT AUTO_INCREMENT PRIMARY KEY,
+    passenger_name VARCHAR(100) NOT NULL,
+    phone_number VARCHAR(15) NOT NULL
+);
+
+
+
+CREATE TABLE bookings (
+    booking_id INT AUTO_INCREMENT PRIMARY KEY,
+    trip_id INT NOT NULL,
+    passenger_id INT NOT NULL,
+    booking_date DATETIME DEFAULT CURRENT_TIMESTAMP,
+    seats_booked INT NOT NULL,
+    total_fare DECIMAL(10,2) NOT NULL,
+    status VARCHAR(20) DEFAULT 'Confirmed',
+
+    FOREIGN KEY (trip_id)
+        REFERENCES trips(trip_id),
+
+    FOREIGN KEY (passenger_id)
+        REFERENCES passengers(passenger_id)
+);
+
+
+ALTER TABLE bookings
+ADD CONSTRAINT unique_booking_trip
+UNIQUE (booking_id, trip_id);
+
+
+
+CREATE TABLE booking_seats (
+    booking_seat_id INT AUTO_INCREMENT PRIMARY KEY,
+    booking_id INT NOT NULL,
+    trip_id INT NOT NULL,
+    seat_number INT NOT NULL,
+
+    UNIQUE (trip_id, seat_number),
+
+    FOREIGN KEY (booking_id, trip_id)
+        REFERENCES bookings(booking_id, trip_id)
+);
+
+
+// sample data
+
+
+
+INSERT INTO buses
+(bus_number, bus_name, bus_type, total_seats)
+VALUES
+('JH05AB1234', 'Express Travels', 'AC', 40),
+('JH05CD5678', 'City Rider', 'Non-AC', 35),
+('BR01EF9012', 'Royal Coach', 'AC Sleeper', 30);
+
+INSERT INTO trips
+(bus_id, source, destination, journey_date,
+ departure_time, arrival_time, fare)
+VALUES
+(1, 'Jamshedpur', 'Ranchi', '2026-12-01',
+ '08:00:00', '12:00:00', 450.00),
+
+(2, 'Jamshedpur', 'Dhanbad', '2026-12-01',
+ '09:00:00', '15:00:00', 350.00),
+
+(3, 'Patna', 'Ranchi', '2026-12-02',
+ '20:00:00', '05:00:00', 850.00);

@@ -1,0 +1,183 @@
+def adduser():
+    # Register a new admin user
+
+def login():
+    # Verify username and password
+
+def logout():
+    # Log out the current user
+
+def showusers():
+    # Display all registered users
+
+def changepassword():
+    # Change the admin password
+
+def deleteuser():
+    # Delete a registered user
+
+
+def addbus():
+    # Add a new bus
+
+def showbus():
+    # Display all buses
+
+def searchbus():
+    # Search for a bus using its ID or number
+
+def updatebus():
+    # Update bus information
+
+def deletebus():
+    # Delete a bus
+
+def checkbus():
+    # Check whether a bus exists
+
+def addtrip():
+    # Schedule a new bus trip
+
+def showtrips():
+    # Display all scheduled trips
+
+def searchtrip():
+    # Search trips by source, destination and date
+
+def updatetrip():
+    # Update trip details
+
+def canceltrip():
+    # Cancel a scheduled trip
+
+def checktrip():
+    # Check whether a trip exists
+
+
+
+def addpassenger():
+    # Register passenger details
+
+def showpassengers():
+    # Display all passengers
+
+def searchpassenger():
+    # Search passenger by ID or phone number
+
+def updatepassenger():
+    # Update passenger information
+
+def deletepassenger():
+    # Delete a passenger record
+
+
+
+def searchavailablebus():
+    # Find buses for a particular route and date
+
+def checkseatavailability():
+    # Check available seats for a trip
+
+def showavailableseats():
+    # Display available seat numbers
+
+def bookticket():
+    # Create a new ticket booking
+
+def calculatesfare():
+    # Calculate total ticket fare
+
+def assignseats():
+    # Assign selected seats to a booking
+
+def showbooking():
+    # Display all bookings
+
+def searchbooking():
+    # Search booking using booking ID
+
+def cancelbooking():
+    # Cancel an existing booking
+
+def updatebooking():
+    # Update booking information
+
+
+
+def generateticket():
+    # Generate a ticket after successful booking
+
+def showticket():
+    # Display ticket information
+
+def printticket():
+    # Save or print the ticket
+
+def searchticket():
+    # Search ticket using ticket/booking ID
+    #
+
+
+
+def showallbookings():
+    # Display all reservation records
+
+def showcancelledbookings():
+    # Display cancelled reservations
+
+def searchbookingbydate():
+    # Find bookings made on a particular date
+
+def showdailycollection():
+    # Calculate total booking collection for a date
+
+def showtripoccupancy():
+    # Display booked and available seats for trips
+
+def showbusreport():
+    # Display bus-wise trip information
+
+
+
+//main program
+
+
+def connectdb():
+    # Connect Python to MySQL
+
+def closedb():
+    # Close database connection
+
+def executequery():
+    # Execute INSERT, UPDATE and DELETE queries
+
+def fetchdata():
+    # Retrieve records from MySQL
+
+def checkconnection():
+    # Check database connectivity
+
+
+def mainmenu():
+    # Display the main menu
+
+def adminmenu():
+    # Display administrator options
+
+def busmenu():
+    # Display bus management options
+
+def tripmenu():
+    # Display trip management options
+
+def passengermenu():
+    # Display passenger management options
+
+def bookingmenu():
+    # Display reservation options
+
+def reportmenu():
+    # Display report options
+
+def main():
+    # Start and control the complete application
