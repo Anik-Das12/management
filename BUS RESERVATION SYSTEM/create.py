@@ -1,6 +1,6 @@
 import mysql.connector as mycon
 def data1():
-        mydb=mycon.connect(host="localhost",user="root",passwd="12345")
+        mydb=mycon.connect(host="localhost",user="root",passwd="jssp")
         mycursor=mydb.cursor()
         mycursor.execute("CREATE DATABASE if not exists bus")
         mycursor.execute("Use Bus")        

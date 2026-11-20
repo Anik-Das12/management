@@ -1,15 +1,10 @@
 # Bus Reservation Management System
 
-import hashlib
-import hmac
-import secrets
-
-import mysql.connector
-from mysql.connector import Error
+import mysql.connector as mycon
 
 
-connection = None
-PASSWORD_HASH_ITERATIONS = 200000
+mydb = None
+mycursor = None
 
 
 def get_menu_choice(prompt):
@@ -40,29 +35,16 @@ def adduser():
     print("\nCreate Admin Account")
     username = input("Username: ").strip()
     password = input("Password: ")
-    confirm_password = input("Confirm password: ")
 
     if not username or not password:
         print("Username and password cannot be empty.")
         return
-    if len(username) > 50:
-        print("Username must be 50 characters or fewer.")
-        return
-    if password != confirm_password:
-        print("Passwords do not match.")
-        return
-
-    salt = secrets.token_bytes(16)
-    password_hash = hashlib.pbkdf2_hmac(
-        "sha256", password.encode("utf-8"), salt, PASSWORD_HASH_ITERATIONS
-    )
-    stored_password = f"{salt.hex()}${password_hash.hex()}"
 
     result = executequery(
-        "INSERT INTO users (username, password_hash, role) VALUES (%s, %s, %s)",
-        (username, stored_password, "admin"),
+        "INSERT INTO users (username, password_hash) VALUES (%s, %s)",
+        (username, password),
     )
-    if result is not None:
+    if result == 1:
         print("Admin account created successfully.")
 
 
@@ -76,31 +58,18 @@ def login():
         return False
 
     users = fetchdata(
-        "SELECT password_hash FROM users WHERE username = %s AND role = %s",
-        (username, "admin"),
+        "SELECT user_id FROM users "
+        "WHERE username = %s AND password_hash = %s AND role = %s",
+        (username, password, "admin"),
     )
     if users is None:
         return False
-    if not users or not check_password(password, users[0][0]):
+    if not users:
         print("Invalid username or password.")
         return False
 
     print("Login successful.")
     return True
-
-
-def check_password(password, stored_password):
-    try:
-        salt_hex, hash_hex = stored_password.split("$", 1)
-        salt = bytes.fromhex(salt_hex)
-        expected_hash = bytes.fromhex(hash_hex)
-    except (AttributeError, ValueError):
-        return False
-
-    actual_hash = hashlib.pbkdf2_hmac(
-        "sha256", password.encode("utf-8"), salt, PASSWORD_HASH_ITERATIONS
-    )
-    return hmac.compare_digest(actual_hash, expected_hash)
 
 
 def logout():
@@ -274,72 +243,75 @@ def showbusreport():
 
 # Database
 def connectdb():
-    global connection
+    global mydb, mycursor
 
-    if connection is not None and connection.is_connected():
+    if mydb is not None and mydb.is_connected():
         return True
 
     try:
         password = input("Enter MySQL password: ")
-        connection = mysql.connector.connect(
+        mydb = mycon.connect(
             host="localhost",
             user="root",
-            password=password,
+            passwd=password,
             database="management",
         )
+        mycursor = mydb.cursor()
         print("Connected to the management database.")
         return True
-    except Error as error:
-        connection = None
+    except mycon.Error as error:
+        mydb = None
+        mycursor = None
         print(f"Database connection failed: {error}")
         return False
 
 
 def closedb():
-    global connection
+    global mydb, mycursor
 
-    if connection is not None and connection.is_connected():
-        connection.close()
+    if mydb is not None and mydb.is_connected():
+        mydb.close()
         print("Database connection closed.")
-    connection = None
+    mydb = None
+    mycursor = None
 
 
 def executequery(query, params=None):
-    if connection is None or not connection.is_connected():
+    if mydb is None or mycursor is None or not mydb.is_connected():
         print("Cannot execute query: database is not connected.")
         return None
 
-    cursor = connection.cursor()
     try:
-        cursor.execute(query, params or ())
-        connection.commit()
-        return cursor.rowcount
-    except Error as error:
-        connection.rollback()
+        if params:
+            mycursor.execute(query, params)
+        else:
+            mycursor.execute(query)
+        mydb.commit()
+        return mycursor.rowcount
+    except mycon.Error as error:
+        mydb.rollback()
         print(f"Database query failed: {error}")
         return None
-    finally:
-        cursor.close()
 
 
 def fetchdata(query, params=None):
-    if connection is None or not connection.is_connected():
+    if mydb is None or mycursor is None or not mydb.is_connected():
         print("Cannot fetch data: database is not connected.")
         return None
 
-    cursor = connection.cursor()
     try:
-        cursor.execute(query, params or ())
-        return cursor.fetchall()
-    except Error as error:
+        if params:
+            mycursor.execute(query, params)
+        else:
+            mycursor.execute(query)
+        return mycursor.fetchall()
+    except mycon.Error as error:
         print(f"Database query failed: {error}")
         return None
-    finally:
-        cursor.close()
 
 
 def checkconnection():
-    if connection is not None and connection.is_connected():
+    if mydb is not None and mydb.is_connected():
         print("Database connection is active.")
         return True
     print("Database is not connected.")
