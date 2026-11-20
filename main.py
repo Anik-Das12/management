@@ -1,5 +1,7 @@
 # Bus Reservation Management System
 
+from datetime import datetime
+
 import mysql.connector as mycon
 
 
@@ -341,11 +343,103 @@ def checkbus():
 
 # Trip management
 def addtrip():
-    feature_not_available("Add Trip")
+    print("\nAdd New Trip")
+    try:
+        bus_id = int(input("Enter bus ID: "))
+    except ValueError:
+        print("Please enter a valid bus ID.")
+        return
+
+    buses = fetchdata(
+        "SELECT bus_id FROM buses WHERE bus_id = %s",
+        (bus_id,),
+    )
+    if buses is None:
+        return
+    if not buses:
+        print("Bus not found. Add the bus before scheduling a trip.")
+        return
+
+    source = input("Enter source city: ").strip()
+    destination = input("Enter destination city: ").strip()
+    if not source or not destination:
+        print("Source and destination cannot be empty.")
+        return
+    if len(source) > 100 or len(destination) > 100:
+        print("Source and destination must be 100 characters or fewer.")
+        return
+    if source.lower() == destination.lower():
+        print("Source and destination must be different.")
+        return
+
+    try:
+        journey_date = datetime.strptime(
+            input("Enter journey date (YYYY-MM-DD): ").strip(),
+            "%Y-%m-%d",
+        ).date()
+        departure_time = datetime.strptime(
+            input("Enter departure time (HH:MM): ").strip(),
+            "%H:%M",
+        ).time()
+        arrival_time = datetime.strptime(
+            input("Enter arrival time (HH:MM): ").strip(),
+            "%H:%M",
+        ).time()
+    except ValueError:
+        print("Enter a valid date and time in the requested format.")
+        return
+
+    try:
+        fare = float(input("Enter ticket fare: "))
+    except ValueError:
+        print("Please enter a valid fare.")
+        return
+    if fare <= 0:
+        print("Fare must be greater than zero.")
+        return
+
+    result = executequery(
+        "INSERT INTO trips "
+        "(bus_id, source, destination, journey_date, departure_time, arrival_time, fare) "
+        "VALUES (%s, %s, %s, %s, %s, %s, %s)",
+        (
+            bus_id,
+            source,
+            destination,
+            journey_date,
+            departure_time,
+            arrival_time,
+            fare,
+        ),
+    )
+    if result == 1:
+        print("Trip scheduled successfully.")
 
 
 def showtrips():
-    feature_not_available("View Trips")
+    trips = fetchdata(
+        "SELECT trips.trip_id, buses.bus_number, trips.source, "
+        "trips.destination, trips.journey_date, trips.departure_time, "
+        "trips.arrival_time, trips.fare, trips.status "
+        "FROM trips JOIN buses ON trips.bus_id = buses.bus_id "
+        "ORDER BY trips.journey_date, trips.departure_time"
+    )
+    if trips is None:
+        return
+    if not trips:
+        print("No trip records found.")
+        return
+
+    print("\nAll Scheduled Trips")
+    print("{:<8} {:<15} {:<18} {:<18} {:<12} {:<10} {:<10} {:<10} {}".format(
+        "Trip ID", "Bus Number", "Source", "Destination", "Date",
+        "Departure", "Arrival", "Fare", "Status"
+    ))
+    for trip in trips:
+        print("{:<8} {:<15} {:<18} {:<18} {:<12} {:<10} {:<10} {:<10} {}".format(
+            trip[0], trip[1], trip[2], trip[3], trip[4], trip[5],
+            trip[6], trip[7], trip[8]
+        ))
 
 
 def searchtrip():
