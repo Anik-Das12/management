@@ -1,5 +1,16 @@
 # Bus Reservation Management System
 
+import hashlib
+import hmac
+import secrets
+
+import mysql.connector
+from mysql.connector import Error
+
+
+connection = None
+PASSWORD_HASH_ITERATIONS = 200000
+
 
 def get_menu_choice(prompt):
     """Read and validate a numeric menu choice."""
@@ -26,20 +37,70 @@ def feature_not_available(feature):
 
 # Authentication
 def adduser():
-    feature_not_available("Add User")
+    print("\nCreate Admin Account")
+    username = input("Username: ").strip()
+    password = input("Password: ")
+    confirm_password = input("Confirm password: ")
+
+    if not username or not password:
+        print("Username and password cannot be empty.")
+        return
+    if len(username) > 50:
+        print("Username must be 50 characters or fewer.")
+        return
+    if password != confirm_password:
+        print("Passwords do not match.")
+        return
+
+    salt = secrets.token_bytes(16)
+    password_hash = hashlib.pbkdf2_hmac(
+        "sha256", password.encode("utf-8"), salt, PASSWORD_HASH_ITERATIONS
+    )
+    stored_password = f"{salt.hex()}${password_hash.hex()}"
+
+    result = executequery(
+        "INSERT INTO users (username, password_hash, role) VALUES (%s, %s, %s)",
+        (username, stored_password, "admin"),
+    )
+    if result is not None:
+        print("Admin account created successfully.")
 
 
 def login():
     print("\nAdmin Login")
     username = input("Username: ").strip()
-    password = input("Password: ").strip()
+    password = input("Password: ")
 
     if not username or not password:
         print("Username and password cannot be empty.")
         return False
 
-    print("Database authentication is not implemented yet.")
-    return False
+    users = fetchdata(
+        "SELECT password_hash FROM users WHERE username = %s AND role = %s",
+        (username, "admin"),
+    )
+    if users is None:
+        return False
+    if not users or not check_password(password, users[0][0]):
+        print("Invalid username or password.")
+        return False
+
+    print("Login successful.")
+    return True
+
+
+def check_password(password, stored_password):
+    try:
+        salt_hex, hash_hex = stored_password.split("$", 1)
+        salt = bytes.fromhex(salt_hex)
+        expected_hash = bytes.fromhex(hash_hex)
+    except (AttributeError, ValueError):
+        return False
+
+    actual_hash = hashlib.pbkdf2_hmac(
+        "sha256", password.encode("utf-8"), salt, PASSWORD_HASH_ITERATIONS
+    )
+    return hmac.compare_digest(actual_hash, expected_hash)
 
 
 def logout():
@@ -211,25 +272,78 @@ def showbusreport():
     feature_not_available("View Bus Report")
 
 
-# Database placeholders
+# Database
 def connectdb():
-    feature_not_available("Database Connection")
+    global connection
+
+    if connection is not None and connection.is_connected():
+        return True
+
+    try:
+        password = input("Enter MySQL password: ")
+        connection = mysql.connector.connect(
+            host="localhost",
+            user="root",
+            password=password,
+            database="management",
+        )
+        print("Connected to the management database.")
+        return True
+    except Error as error:
+        connection = None
+        print(f"Database connection failed: {error}")
+        return False
 
 
 def closedb():
-    feature_not_available("Close Database Connection")
+    global connection
+
+    if connection is not None and connection.is_connected():
+        connection.close()
+        print("Database connection closed.")
+    connection = None
 
 
-def executequery():
-    feature_not_available("Execute Query")
+def executequery(query, params=None):
+    if connection is None or not connection.is_connected():
+        print("Cannot execute query: database is not connected.")
+        return None
+
+    cursor = connection.cursor()
+    try:
+        cursor.execute(query, params or ())
+        connection.commit()
+        return cursor.rowcount
+    except Error as error:
+        connection.rollback()
+        print(f"Database query failed: {error}")
+        return None
+    finally:
+        cursor.close()
 
 
-def fetchdata():
-    feature_not_available("Fetch Data")
+def fetchdata(query, params=None):
+    if connection is None or not connection.is_connected():
+        print("Cannot fetch data: database is not connected.")
+        return None
+
+    cursor = connection.cursor()
+    try:
+        cursor.execute(query, params or ())
+        return cursor.fetchall()
+    except Error as error:
+        print(f"Database query failed: {error}")
+        return None
+    finally:
+        cursor.close()
 
 
 def checkconnection():
-    feature_not_available("Check Database Connection")
+    if connection is not None and connection.is_connected():
+        print("Database connection is active.")
+        return True
+    print("Database is not connected.")
+    return False
 
 
 # Submenus
@@ -392,7 +506,8 @@ def adminmenu():
         (6, "Cancel Booking"),
         (7, "View Reports"),
         (8, "Change Password"),
-        (9, "Logout"),
+        (9, "Add Admin Account"),
+        (10, "Logout"),
     ]
     actions = {
         1: busmenu,
@@ -403,29 +518,38 @@ def adminmenu():
         6: cancelbooking,
         7: reportmenu,
         8: changepassword,
+        9: adduser,
     }
 
     while True:
         show_menu("ADMIN MENU", options)
         choice = get_menu_choice("Enter your choice: ")
-        if choice == 9:
+        if choice == 10:
             logout()
             return
         action = actions.get(choice)
         if action:
             action()
         else:
-            print("Invalid choice. Please select 1 to 9.")
+            print("Invalid choice. Please select 1 to 10.")
 
 
 def mainmenu():
-    options = [
-        (1, "Admin Login"),
-        (2, "Search Trips"),
-        (3, "Exit"),
-    ]
-
     while True:
+        admin_status = fetchdata(
+            "SELECT COUNT(*) FROM users WHERE role = %s", ("admin",)
+        )
+        if admin_status is None:
+            return
+
+        options = [
+            (1, "Admin Login"),
+            (2, "Search Trips"),
+            (3, "Exit"),
+        ]
+        if admin_status[0][0] == 0:
+            options.append((4, "Create First Admin Account"))
+
         show_menu("BUS RESERVATION MANAGEMENT SYSTEM", options)
         choice = get_menu_choice("Enter your choice: ")
 
@@ -437,12 +561,19 @@ def mainmenu():
         elif choice == 3:
             print("Thank you for using the Bus Reservation Management System.")
             return
+        elif choice == 4 and admin_status[0][0] == 0:
+            adduser()
         else:
-            print("Invalid choice. Please select 1 to 3.")
+            print(f"Invalid choice. Please select 1 to {len(options)}.")
 
 
 def main():
-    mainmenu()
+    if not connectdb():
+        return
+    try:
+        mainmenu()
+    finally:
+        closedb()
 
 
 if __name__ == "__main__":
