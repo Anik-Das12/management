@@ -90,27 +90,253 @@ def deleteuser():
 
 # Bus management
 def addbus():
-    feature_not_available("Add Bus")
+    print("\nAdd New Bus")
+    bus_number = input("Enter bus number: ").strip().upper()
+    bus_name = input("Enter bus name: ").strip()
+    bus_type = input("Enter bus type (AC/Non-AC): ").strip()
+
+    try:
+        total_seats = int(input("Enter total number of seats: "))
+    except ValueError:
+        print("Please enter a valid number of seats.")
+        return
+
+    if not bus_number or not bus_name or not bus_type:
+        print("Bus number, bus name, and bus type cannot be empty.")
+        return
+    if len(bus_number) > 20 or len(bus_name) > 100 or len(bus_type) > 50:
+        print("The bus details are too long.")
+        return
+    if total_seats <= 0:
+        print("The total number of seats must be greater than zero.")
+        return
+
+    buses = fetchdata(
+        "SELECT bus_id FROM buses WHERE bus_number = %s",
+        (bus_number,),
+    )
+    if buses is None:
+        return
+    if buses:
+        print("A bus with this bus number already exists.")
+        return
+
+    result = executequery(
+        "INSERT INTO buses (bus_number, bus_name, bus_type, total_seats) "
+        "VALUES (%s, %s, %s, %s)",
+        (bus_number, bus_name, bus_type, total_seats),
+    )
+    if result == 1:
+        print("Bus added successfully.")
 
 
 def showbus():
-    feature_not_available("View Buses")
+    buses = fetchdata(
+        "SELECT bus_id, bus_number, bus_name, bus_type, total_seats "
+        "FROM buses ORDER BY bus_id"
+    )
+    if buses is None:
+        return
+    if not buses:
+        print("No bus records found.")
+        return
+
+    print("\nAll Bus Details")
+    print("{:<8} {:<20} {:<25} {:<15} {}".format(
+        "Bus ID", "Bus Number", "Bus Name", "Bus Type", "Total Seats"
+    ))
+    for bus in buses:
+        print("{:<8} {:<20} {:<25} {:<15} {}".format(
+            bus[0], bus[1], bus[2], bus[3], bus[4]
+        ))
 
 
 def searchbus():
-    feature_not_available("Search Bus")
+    print("\nSearch Bus")
+    print("1. Search by bus ID")
+    print("2. Search by bus number")
+    choice = input("Enter your choice: ").strip()
+
+    if choice == "1":
+        try:
+            bus_id = int(input("Enter bus ID: "))
+        except ValueError:
+            print("Please enter a valid bus ID.")
+            return
+        buses = fetchdata(
+            "SELECT bus_id, bus_number, bus_name, bus_type, total_seats "
+            "FROM buses WHERE bus_id = %s",
+            (bus_id,),
+        )
+    elif choice == "2":
+        bus_number = input("Enter bus number: ").strip().upper()
+        if not bus_number:
+            print("Bus number cannot be empty.")
+            return
+        buses = fetchdata(
+            "SELECT bus_id, bus_number, bus_name, bus_type, total_seats "
+            "FROM buses WHERE bus_number = %s",
+            (bus_number,),
+        )
+    else:
+        print("Invalid choice. Please select 1 or 2.")
+        return
+
+    if buses is None:
+        return
+    if not buses:
+        print("Bus not found.")
+        return
+
+    print("\nBus Details")
+    print("{:<8} {:<20} {:<25} {:<15} {}".format(
+        "Bus ID", "Bus Number", "Bus Name", "Bus Type", "Total Seats"
+    ))
+    for bus in buses:
+        print("{:<8} {:<20} {:<25} {:<15} {}".format(
+            bus[0], bus[1], bus[2], bus[3], bus[4]
+        ))
 
 
 def updatebus():
-    feature_not_available("Update Bus")
+    print("\nUpdate Bus Details")
+    try:
+        bus_id = int(input("Enter bus ID to update: "))
+    except ValueError:
+        print("Please enter a valid bus ID.")
+        return
+
+    buses = fetchdata(
+        "SELECT bus_number, bus_name, bus_type, total_seats "
+        "FROM buses WHERE bus_id = %s",
+        (bus_id,),
+    )
+    if buses is None:
+        return
+    if not buses:
+        print("Bus not found.")
+        return
+
+    bus_number = input("Enter new bus number: ").strip().upper()
+    bus_name = input("Enter new bus name: ").strip()
+    bus_type = input("Enter new bus type (AC/Non-AC): ").strip()
+    try:
+        total_seats = int(input("Enter new total number of seats: "))
+    except ValueError:
+        print("Please enter a valid number of seats.")
+        return
+
+    if not bus_number or not bus_name or not bus_type:
+        print("Bus number, bus name, and bus type cannot be empty.")
+        return
+    if len(bus_number) > 20 or len(bus_name) > 100 or len(bus_type) > 50:
+        print("The bus details are too long.")
+        return
+    if total_seats <= 0:
+        print("The total number of seats must be greater than zero.")
+        return
+
+    duplicate = fetchdata(
+        "SELECT bus_id FROM buses WHERE bus_number = %s AND bus_id <> %s",
+        (bus_number, bus_id),
+    )
+    if duplicate is None:
+        return
+    if duplicate:
+        print("A different bus already uses this bus number.")
+        return
+
+    new_details = (bus_number, bus_name, bus_type, total_seats)
+    if new_details == buses[0]:
+        print("No changes were made.")
+        return
+
+    result = executequery(
+        "UPDATE buses SET bus_number = %s, bus_name = %s, "
+        "bus_type = %s, total_seats = %s WHERE bus_id = %s",
+        new_details + (bus_id,),
+    )
+    if result == 1:
+        print("Bus details updated successfully.")
 
 
 def deletebus():
-    feature_not_available("Delete Bus")
+    print("\nDelete Bus")
+    try:
+        bus_id = int(input("Enter bus ID to delete: "))
+    except ValueError:
+        print("Please enter a valid bus ID.")
+        return
+
+    buses = fetchdata(
+        "SELECT bus_number, bus_name FROM buses WHERE bus_id = %s",
+        (bus_id,),
+    )
+    if buses is None:
+        return
+    if not buses:
+        print("Bus not found.")
+        return
+
+    trips = fetchdata(
+        "SELECT trip_id FROM trips WHERE bus_id = %s",
+        (bus_id,),
+    )
+    if trips is None:
+        return
+    if trips:
+        print("This bus cannot be deleted because it has trip records.")
+        return
+
+    print("Bus:", buses[0][0], "-", buses[0][1])
+    confirm = input("Are you sure you want to delete this bus? (y/n): ").strip().lower()
+    if confirm != "y":
+        print("Bus deletion cancelled.")
+        return
+
+    result = executequery(
+        "DELETE FROM buses WHERE bus_id = %s",
+        (bus_id,),
+    )
+    if result == 1:
+        print("Bus deleted successfully.")
 
 
 def checkbus():
-    feature_not_available("Check Bus")
+    print("\nCheck Bus")
+    print("1. Check by bus ID")
+    print("2. Check by bus number")
+    choice = input("Enter your choice: ").strip()
+
+    if choice == "1":
+        try:
+            bus_id = int(input("Enter bus ID: "))
+        except ValueError:
+            print("Please enter a valid bus ID.")
+            return
+        buses = fetchdata(
+            "SELECT bus_id FROM buses WHERE bus_id = %s",
+            (bus_id,),
+        )
+    elif choice == "2":
+        bus_number = input("Enter bus number: ").strip().upper()
+        if not bus_number:
+            print("Bus number cannot be empty.")
+            return
+        buses = fetchdata(
+            "SELECT bus_id FROM buses WHERE bus_number = %s",
+            (bus_number,),
+        )
+    else:
+        print("Invalid choice. Please select 1 or 2.")
+        return
+
+    if buses is None:
+        return
+    if buses:
+        print("Bus exists.")
+    else:
+        print("Bus does not exist.")
 
 
 # Trip management
