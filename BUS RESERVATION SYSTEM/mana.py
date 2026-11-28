@@ -1,35 +1,31 @@
-import getpass
 import mysql.connector as mycon
 
-mysql_password = None
 
 def connect_to_mysql(database=None):
-    config = {
-        "host": "localhost",
-        "user": "root",
-        "passwd": mysql_password,
-    }
-    if database:
-        config["database"] = database
-    return mycon.connect(**config)
+    if database is None:
+        return mycon.connect(host="localhost", user="root", passwd="pokemon")
+    return mycon.connect(
+        host="localhost",
+        user="root",
+        passwd="pokemon",
+        database=database,
+    )
 
 
 def create_database():
-    global mysql_password
-    mysql_password = getpass.getpass("Enter MySQL Password:")
     mydb = connect_to_mysql()
     mycursor = mydb.cursor()
-    mycursor.execute("CREATE DATABASE if not exists bus")
-    mycursor.execute("Use Bus")
+    mycursor.execute("CREATE DATABASE if not exists busmanagement")
+    mycursor.execute("USE busmanagement")
     mycursor.execute("Create Table if not exists busdetails (bid int primary key,bname varchar(18),source varchar(25),destination varchar(25),start time,stop time,total_seat int,price int)")
     mycursor.execute("Create Table if not exists passenger(pid int primary key,name varchar(25),mobile_number varchar(10),dateofjourney date,bus_id int,seat_no int,status varchar(18))")
-    print("Bus Database and Bus Details table and passenger table Created")
+    print("Busmanagement database and Bus Details table and passenger table created")
     mydb.commit()
     mydb.close()
 
 
 def add_bus():
-    mydb = connect_to_mysql("bus")
+    mydb = connect_to_mysql("busmanagement")
     mycursor = mydb.cursor()
     bid = int(input("Enter a New Bus Id"))
     mycursor.execute("select * from busdetails where bid=%s", (bid,))
@@ -60,7 +56,7 @@ def add_bus():
 
 
 def book_ticket():
-    mydb = connect_to_mysql("bus")
+    mydb = connect_to_mysql("busmanagement")
     mycursor = mydb.cursor()
     print("To Find Blank Seat")
     dateofjourney = input("Enter the Date of Journey:")
@@ -112,7 +108,7 @@ def book_ticket():
 
 
 def cancel_ticket():
-    mydb = connect_to_mysql("bus")
+    mydb = connect_to_mysql("busmanagement")
     mycursor = mydb.cursor()
     print("To Cancel a Ticket")
     pid = int(input("Enter Passenger Id:"))
@@ -146,7 +142,7 @@ def cancel_ticket():
 
 
 def show_all_buses():
-    mydb = connect_to_mysql("bus")
+    mydb = connect_to_mysql("busmanagement")
     mycursor = mydb.cursor()
     print("Show all the Bus Details")
     mycursor.execute("Select * from Busdetails")
@@ -158,7 +154,7 @@ def show_all_buses():
 
 
 def show_all_bookings():
-    mydb = connect_to_mysql("bus")
+    mydb = connect_to_mysql("busmanagement")
     mycursor = mydb.cursor()
     print("Show all the Bus Ticket Booking Details")
     mycursor.execute("Select * from passenger")
@@ -170,7 +166,7 @@ def show_all_bookings():
 
 
 def show_cancelled_tickets():
-    mydb = connect_to_mysql("bus")
+    mydb = connect_to_mysql("busmanagement")
     mycursor = mydb.cursor()
     print("Show all the Cancelled Bus Ticket Details")
     mycursor.execute("select * from passenger where status=%s", ("Cancelled",))
@@ -182,7 +178,7 @@ def show_cancelled_tickets():
 
 
 def search_bus_by_name():
-    mydb = connect_to_mysql("bus")
+    mydb = connect_to_mysql("busmanagement")
     mycursor = mydb.cursor()
     name = input("Enter Bus Name:")
     print("Show all the Bus Details by Name")
@@ -199,7 +195,7 @@ def search_bus_by_name():
 
 
 def search_passenger_by_name():
-    mydb = connect_to_mysql("bus")
+    mydb = connect_to_mysql("busmanagement")
     mycursor = mydb.cursor()
     name = input("Enter Passenger Name:")
     print("Show all the Passenger Details by Name")
