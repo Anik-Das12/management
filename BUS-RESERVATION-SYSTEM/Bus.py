@@ -92,15 +92,19 @@ def add_bus():
     mycursor.execute(sql, val)
     mydb.commit()
 
-    print(mycursor.rowcount, "Record Inserted")
-    print("Show all the records")
+    print("%d Record Inserted" % mycursor.rowcount)
+    print("\n%-8s %-18s %-15s %-15s %-12s %-12s %-8s %-10s" % (
+        "Bus Id", "Bus Name", "Source", "Destination", "Start", "Stop", "Seats", "Price"
+    ))
+    print("-" * 98)
 
     mycursor.execute("Select * from busdetails")
     data = mycursor.fetchall()
-    print("Bus Id", "Bus Name", "source", "destination", "Start", "Stop", "Totalseat", "Price")
 
     for row in data:
-        print(row[0], row[1], row[2], row[3], row[4], row[5], row[6], row[7])
+        print("%-8s %-18s %-15s %-15s %-12s %-12s %-8s %-10s" % (
+            row[0], row[1], row[2], row[3], row[4], row[5], row[6], row[7]
+        ))
 
     mydb.close()
 
@@ -109,7 +113,8 @@ def book_ticket():
     mydb = connect_to_mysql("busmanagement")
     mycursor = mydb.cursor()
 
-    print("Search for a Bus")
+    print("\n%-78s" % "SEARCH FOR A BUS")
+    print("-" * 78)
     dateofjourney = input("Enter the Date of Journey (YYYY-MM-DD):").strip()
     source = input("Enter the From City:").strip()
     destination = input("Enter the To City:").strip()
@@ -128,11 +133,15 @@ def book_ticket():
         mydb.close()
         return
 
-    print("\nAvailable buses:")
+    print("\n%-5s %-18s %-12s %-12s %-8s %-10s" % (
+        "No.", "Bus Name", "Departs", "Arrives", "Seats", "Fare"
+    ))
+    print("-" * 65)
     for number, bus in enumerate(buses, start=1):
         print(
-            f"{number}. {bus[1]} | Departs: {bus[2]} | Arrives: {bus[3]} "
-            f"| Seats: {bus[4]} | Fare: Rs. {bus[5]}"
+            "%-5s %-18s %-12s %-12s %-8s Rs. %-7s" % (
+                number, bus[1], bus[2], bus[3], bus[4], bus[5]
+            )
         )
 
     try:
@@ -186,30 +195,32 @@ def book_ticket():
     pid = mycursor.lastrowid
     mydb.commit()
 
-    print(mycursor.rowcount, "record inserted")
-    print("Detail information of Booked Seat")
+    print("%d record inserted" % mycursor.rowcount)
+    print("\n%-78s" % "DETAIL INFORMATION OF BOOKED SEAT")
+    print("-" * 78)
     mycursor.execute("Select * from passenger where pid=%s", (pid,))
     row = mycursor.fetchone()
-    print(
-        "Pid", "Name", "Mobile Number", "Date of Journey",
-        "Bus Id", "Seat No", "Status",
-    )
-    print(row[0], row[1], row[2], row[3], row[4], row[5], row[6])
+    print("%-8s %-18s %-15s %-16s %-8s %-8s %-12s" % (
+        "Pid", "Name", "Mobile Number", "Date of Journey", "Bus Id", "Seat No", "Status"
+    ))
+    print("-" * 85)
+    print("%-8s %-18s %-15s %-16s %-8s %-8s %-12s" % (
+        row[0], row[1], row[2], row[3], row[4], row[5], row[6]
+    ))
 
-    print()
-    print()
-    print("Bus Details")
+    print("\n%-78s" % "BUS DETAILS")
+    print("-" * 78)
     mycursor.execute("Select * from busdetails where bid=%s", (bid,))
     row = mycursor.fetchone()
-    print(
-        "Book Id", "Bus Name", "From", "To",
-        "Start", "Stop", "Total Seat", "Price",
-    )
-    print(row[0], row[1], row[2], row[3], row[4], row[5], row[6], row[7])
+    print("%-8s %-18s %-15s %-15s %-12s %-12s %-8s %-10s" % (
+        "Book Id", "Bus Name", "From", "To", "Start", "Stop", "Seats", "Price"
+    ))
+    print("-" * 98)
+    print("%-8s %-18s %-15s %-15s %-12s %-12s %-8s %-10s" % (
+        row[0], row[1], row[2], row[3], row[4], row[5], row[6], row[7]
+    ))
 
-    print()
-    print()
-    print("Thanks for Booking...")
+    print("\n%-78s" % "Thanks for Booking...")
     mydb.close()
 
 
@@ -231,31 +242,32 @@ def cancel_ticket():
     mycursor.execute("update passenger set status=%s where pid=%s", (status, pid))
     mydb.commit()
 
-    print(mycursor.rowcount, "record Updated.")
-    print("Ticket Cancelled")
-    print("Details information of Cancelled Ticket")
+    print("%d record Updated." % mycursor.rowcount)
+    print("\n%-78s" % "CANCELLED TICKET DETAILS")
+    print("-" * 78)
     mycursor.execute("Select*from passenger where pid=%s", (pid,))
     row = mycursor.fetchone()
-    print(
-        "Pid", "Name", "Mobile Number", "Date of Journey",
-        "Bus Id", "Seat No", "Status",
-    )
-    print(row[0], row[1], row[2], row[3], row[4], row[5], row[6])
+    print("%-8s %-18s %-15s %-16s %-8s %-8s %-12s" % (
+        "Pid", "Name", "Mobile Number", "Date of Journey", "Bus Id", "Seat No", "Status"
+    ))
+    print("-" * 85)
+    print("%-8s %-18s %-15s %-16s %-8s %-8s %-12s" % (
+        row[0], row[1], row[2], row[3], row[4], row[5], row[6]
+    ))
 
-    print()
-    print()
-    print("Bus Detaisl")
+    print("\n%-78s" % "BUS DETAILS")
+    print("-" * 78)
     mycursor.execute("Select *from busdetails where bid=%s", (row[4],))
     row = mycursor.fetchone()
-    print(
-        "Book Id", "Bus Name", "From", "To",
-        "Start", "Stop", "Total Seat", "Price",
-    )
-    print(row[0], row[1], row[2], row[3], row[4], row[5], row[6], row[7])
+    print("%-8s %-18s %-15s %-15s %-12s %-12s %-8s %-10s" % (
+        "Book Id", "Bus Name", "From", "To", "Start", "Stop", "Seats", "Price"
+    ))
+    print("-" * 98)
+    print("%-8s %-18s %-15s %-15s %-12s %-12s %-8s %-10s" % (
+        row[0], row[1], row[2], row[3], row[4], row[5], row[6], row[7]
+    ))
 
-    print()
-    print()
-    print(" Ticket Cancelled...")
+    print("\n%-78s" % "Ticket Cancelled.")
     mydb.close()
 
 
@@ -263,16 +275,19 @@ def show_all_buses():
     mydb = connect_to_mysql("busmanagement")
     mycursor = mydb.cursor()
 
-    print("Show all the Bus Details")
+    print("\n%-78s" % "ALL BUS DETAILS")
+    print("-" * 98)
     mycursor.execute("Select * from busdetails")
     data = mycursor.fetchall()
-    print(
-        "Book Id", "Bus Name", "From", "To",
-        "Start", "Stop", "Total Seat", "Price",
-    )
+    print("%-8s %-18s %-15s %-15s %-12s %-12s %-8s %-10s" % (
+        "Book Id", "Bus Name", "From", "To", "Start", "Stop", "Seats", "Price"
+    ))
+    print("-" * 98)
 
     for row in data:
-        print(row[0], row[1], row[2], row[3], row[4], row[5], row[6], row[7])
+        print("%-8s %-18s %-15s %-15s %-12s %-12s %-8s %-10s" % (
+            row[0], row[1], row[2], row[3], row[4], row[5], row[6], row[7]
+        ))
 
     mydb.close()
 
@@ -281,16 +296,19 @@ def show_all_bookings():
     mydb = connect_to_mysql("busmanagement")
     mycursor = mydb.cursor()
 
-    print("Show all the Bus Ticket Booking Details")
+    print("\n%-78s" % "ALL BUS TICKET BOOKINGS")
+    print("-" * 85)
     mycursor.execute("Select * from passenger")
     data = mycursor.fetchall()
-    print(
-        "Pid", "Name", "Mobile Number", "Date of Journey",
-        "Bus Id", "Seat No", "Status",
-    )
+    print("%-8s %-18s %-15s %-16s %-8s %-8s %-12s" % (
+        "Pid", "Name", "Mobile Number", "Date of Journey", "Bus Id", "Seat No", "Status"
+    ))
+    print("-" * 85)
 
     for row in data:
-        print(row[0], row[1], row[2], row[3], row[4], row[5], row[6])
+        print("%-8s %-18s %-15s %-16s %-8s %-8s %-12s" % (
+            row[0], row[1], row[2], row[3], row[4], row[5], row[6]
+        ))
 
     mydb.close()
 
@@ -299,16 +317,19 @@ def show_cancelled_tickets():
     mydb = connect_to_mysql("busmanagement")
     mycursor = mydb.cursor()
 
-    print("Show all the Cancelled Bus Ticket Details")
+    print("\n%-78s" % "CANCELLED BUS TICKET DETAILS")
+    print("-" * 85)
     mycursor.execute("select * from passenger where status=%s", ("Cancelled",))
     data = mycursor.fetchall()
-    print(
-        "Pid", "Name", "Mobile Number", "Date of Journey",
-        "Bus Id", "Seat No", "Status",
-    )
+    print("%-8s %-18s %-15s %-16s %-8s %-8s %-12s" % (
+        "Pid", "Name", "Mobile Number", "Date of Journey", "Bus Id", "Seat No", "Status"
+    ))
+    print("-" * 85)
 
     for row in data:
-        print(row[0], row[1], row[2], row[3], row[4], row[5], row[6])
+        print("%-8s %-18s %-15s %-16s %-8s %-8s %-12s" % (
+            row[0], row[1], row[2], row[3], row[4], row[5], row[6]
+        ))
 
     mydb.close()
 
@@ -317,7 +338,8 @@ def search_bus_by_name():
     mydb = connect_to_mysql("busmanagement")
     mycursor = mydb.cursor()
 
-    print("Show all the Bus Details by Name")
+    print("\n%-78s" % "BUS DETAILS BY NAME")
+    print("-" * 98)
     while True:
         name = input("Enter Bus Name:").strip()
         if not name:
@@ -335,12 +357,14 @@ def search_bus_by_name():
             continue
         break
 
-    print(
-        "Bus Id", "Bus Name", "Source", "Destination",
-        "Start", "Stop", "Total Seats", "Price",
-    )
+    print("%-8s %-18s %-15s %-15s %-12s %-12s %-8s %-10s" % (
+        "Bus Id", "Bus Name", "Source", "Destination", "Start", "Stop", "Seats", "Price"
+    ))
+    print("-" * 98)
     for row in data:
-        print(row[0], row[1], row[2], row[3], row[4], row[5], row[6], row[7])
+        print("%-8s %-18s %-15s %-15s %-12s %-12s %-8s %-10s" % (
+            row[0], row[1], row[2], row[3], row[4], row[5], row[6], row[7]
+        ))
 
     mydb.close()
 
@@ -350,7 +374,8 @@ def search_passenger_by_name():
     mycursor = mydb.cursor()
 
     name = input("Enter Passenger Name:")
-    print("Show all the Passenger Details by Name")
+    print("\n%-78s" % "PASSENGER DETAILS BY NAME")
+    print("-" * 85)
     mycursor.execute("select * from passenger where name = %s", (name,))
     data = mycursor.fetchall()
     count = mycursor.rowcount
@@ -358,13 +383,15 @@ def search_passenger_by_name():
     if count == 0:
         print("Sorry Record Not Found")
     else:
-        print(
-            "Pid", "Name", "Mobile Number", "Date of Journey",
-            "Bus Id", "Seat No", "Status",
-        )
+        print("%-8s %-18s %-15s %-16s %-8s %-8s %-12s" % (
+            "Pid", "Name", "Mobile Number", "Date of Journey", "Bus Id", "Seat No", "Status"
+        ))
+        print("-" * 85)
 
         for row in data:
-            print(row[0], row[1], row[2], row[3], row[4], row[5], row[6])
+            print("%-8s %-18s %-15s %-16s %-8s %-8s %-12s" % (
+                row[0], row[1], row[2], row[3], row[4], row[5], row[6]
+            ))
 
     mydb.close()
 
@@ -376,15 +403,15 @@ def main():
         print("                          BUS TICKET BOOKING SYSTEM                               ")
         print("------------------------------------------------------------------------------------------")
         print("         1. TO CREATE BUS DATABASE AND BUSDETAILS TABLE AND PASSENGER TABLE")
-        print("         2. TO ADD A NEW BUS DETAILS")
-        print("         3. TO BOOK A NEW TICKET")
-        print("         4. TO CANCEL A TICKET")
-        print("         5. TO SHOW ALL THE BUS DETAILS")
-        print("         6. TO SHOW ALL THE DETAILS OF BUS TICKET BOOKING")
-        print("         7. TO SHOW ALL THE DETAILS OF CANCEL BUS TICKETS")
-        print("         8. TO SEARCH BUS DETAILS BY NAME ")
-        print("         9. TO SEARCH PASSENGER DETAILS BY NAME ")
-        print("        10. EXIT ")
+        print("         2. TO ADD A NEW BUS DETAILS                                       ")
+        print("         3. TO BOOK A NEW TICKET                                           ")
+        print("         4. TO CANCEL A TICKET                                             ")
+        print("         5. TO SHOW ALL THE BUS DETAILS                                    ")
+        print("         6. TO SHOW ALL THE DETAILS OF BUS TICKET BOOKING                  ")
+        print("         7. TO SHOW ALL THE DETAILS OF CANCEL BUS TICKETS                  ")
+        print("         8. TO SEARCH BUS DETAILS BY NAME                                  ")
+        print("         9. TO SEARCH PASSENGER DETAILS BY NAME                            ")
+        print("        10. EXIT                                                           ")
         print("------------------------------------------------------------------------------------------")
 
         try:
