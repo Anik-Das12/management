@@ -1,5 +1,12 @@
+from datetime import datetime
+
 import mysql.connector as mycon
 
+print ("PROJECT PRESENTED BY : ")
+print ("NAME : ANIK DAS")
+print ("CLASS : XII A2")
+print ("ROLL NO : 06")
+print ("SCHOOL : JUSCO SCHOOL SOUTH PARK")
 
 def connect_to_mysql(database=None):
     password="pokemon"
@@ -42,6 +49,15 @@ def create_database():
         "seat_no INT, "
         "status VARCHAR(18))"
     )
+    mycursor.execute(
+        "SELECT ENGINE FROM information_schema.TABLES "
+        "WHERE TABLE_SCHEMA=%s AND TABLE_NAME=%s",
+        ("busmanagement", "busdetails"),
+    )
+    bus_table_engine = mycursor.fetchone()
+    if bus_table_engine and (bus_table_engine[0] or "").lower() != "innodb":
+        mycursor.execute("ALTER TABLE busdetails ENGINE=InnoDB")
+
     mycursor.execute("SHOW COLUMNS FROM passenger LIKE 'pid'")
     pid_column = mycursor.fetchone()
     if "auto_increment" not in (pid_column[5] or "").lower():
@@ -60,7 +76,7 @@ def add_bus():
 
     while True:
         try:
-            bid = int(input("Enter a New Bus Id:").strip())
+            bid = int(input("Enter a New Bus Id : ").strip())
         except ValueError:
             print("Please enter a valid numeric bus ID.")
             continue
@@ -75,13 +91,13 @@ def add_bus():
             continue
         break
 
-    busname = input("Enter a New Bus Name:")
-    source = input("Enter from City:")
-    destination = input("Enter to City:")
-    start = input("Enter Starting Time of the Journey:")
-    stop = input("Enter Stoping Time of the Journey:")
-    totalseats = int(input("Enter Total Seats of Bus:"))
-    price = int(input("Enter Ticket Price in Rs:"))
+    busname = input("Enter a New Bus Name : ")
+    source = input("Enter from City : ")
+    destination = input("Enter to City : ")
+    start = input("Enter Departure Time (24hr format) : ")
+    stop = input("Enter Arrival Time (24hr format) : ")
+    totalseats = int(input("Enter Total Seats of Bus : "))
+    price = int(input("Enter Ticket Price in Rs : "))
 
     val = (bid, busname, source, destination, start, stop, totalseats, price)
     sql = (
@@ -115,9 +131,17 @@ def book_ticket():
 
     print("\n%-78s" % "SEARCH FOR A BUS")
     print("-" * 78)
-    dateofjourney = input("Enter the Date of Journey (YYYY-MM-DD):").strip()
-    source = input("Enter the From City:").strip()
-    destination = input("Enter the To City:").strip()
+    while True:
+        dateofjourney = input("Enter the Date of Journey (YYYY-MM-DD) : ").strip()
+        try:
+            datetime.strptime(dateofjourney, "%Y-%m-%d")
+        except ValueError:
+            print("Please enter a valid date in YYYY-MM-DD format.")
+            continue
+        break
+
+    source = input("Enter the From City : ").strip()
+    destination = input("Enter the To City : ").strip()
 
     mycursor.execute(
         "SELECT bid, bname, start, stop, total_seat, price "
@@ -144,24 +168,23 @@ def book_ticket():
             )
         )
 
-    try:
-        choice = int(input("Choose a bus number:"))
-    except ValueError:
-        print("Please enter a valid bus number.")
-        mydb.close()
-        return
+    while True:
+        try:
+            choice = int(input("Choose a bus number : "))
+        except ValueError:
+            print("Please enter a valid bus number.")
+            continue
 
-    if choice < 1 or choice > len(buses):
+        if 1 <= choice <= len(buses):
+            break
         print("That bus choice is not available.")
-        mydb.close()
-        return
 
     selected_bus = buses[choice - 1]
     bid = selected_bus[0]
 
     while True:
         try:
-            seatno = int(input("Enter Seat No:"))
+            seatno = int(input("Enter Seat No : "))
         except ValueError:
             print("Please enter a valid seat number.")
             continue
@@ -170,10 +193,16 @@ def book_ticket():
             print(f"Seat number must be between 1 and {selected_bus[4]}.")
             continue
 
+        mycursor.execute("SELECT bid FROM busdetails WHERE bid=%s FOR UPDATE", (bid,))
+        if mycursor.fetchone() is None:
+            print("This bus is no longer available for booking.")
+            mydb.close()
+            return
+
         mycursor.execute(
             "SELECT 1 FROM passenger "
             "WHERE dateofjourney=%s AND bus_id=%s AND seat_no=%s "
-            "AND status=%s LIMIT 1",
+            "AND status=%s LIMIT 1 FOR UPDATE",
             (dateofjourney, bid, seatno, "Confirmed"),
         )
         if mycursor.fetchone() is not None:
@@ -182,8 +211,24 @@ def book_ticket():
         break
 
     print("Seat is available.")
-    name = input("Enter a New Passenger Name:")
-    mobile_number = input("Enter Mobile Number:")
+    while True:
+        name = input("Enter a New Passenger Name : ").strip()
+        if not name:
+            print("Passenger name cannot be empty.")
+        elif len(name) > 25:
+            print("Passenger name must be at most 25 characters.")
+        else:
+            break
+
+    while True:
+        mobile_number = input("Enter Mobile Number : ").strip()
+        if not mobile_number:
+            print("Mobile number cannot be empty.")
+        elif len(mobile_number) > 10:
+            print("Mobile number must be at most 10 characters.")
+        else:
+            break
+
     status = "Confirmed"
     sql1 = (
         "insert into passenger "
@@ -213,7 +258,7 @@ def book_ticket():
     mycursor.execute("Select * from busdetails where bid=%s", (bid,))
     row = mycursor.fetchone()
     print("%-8s %-18s %-15s %-15s %-12s %-12s %-8s %-10s" % (
-        "Book Id", "Bus Name", "From", "To", "Start", "Stop", "Seats", "Price"
+        "Bus Id", "Bus Name", "From", "To", "Start", "Stop", "Seats", "Price"
     ))
     print("-" * 98)
     print("%-8s %-18s %-15s %-15s %-12s %-12s %-8s %-10s" % (
@@ -229,12 +274,26 @@ def cancel_ticket():
     mycursor = mydb.cursor()
 
     print("To Cancel a Ticket")
-    pid = int(input("Enter Passenger Id:"))
+    while True:
+        try:
+            pid = int(input("Enter Passenger Id : ").strip())
+        except ValueError:
+            print("Please enter a valid numeric passenger ID.")
+            continue
+        if pid > 0:
+            break
+        print("Passenger ID must be a positive number.")
+
     mycursor.execute("select * from passenger where pid=%s", (pid,))
     data = mycursor.fetchone()
 
     if data is None:
         print("Passenger Id not found")
+        mydb.close()
+        return
+
+    if data[6] == "Cancelled":
+        print("This ticket is already cancelled.")
         mydb.close()
         return
 
@@ -259,8 +318,12 @@ def cancel_ticket():
     print("-" * 78)
     mycursor.execute("Select *from busdetails where bid=%s", (row[4],))
     row = mycursor.fetchone()
+    if row is None:
+        print("Bus details are no longer available.")
+        mydb.close()
+        return
     print("%-8s %-18s %-15s %-15s %-12s %-12s %-8s %-10s" % (
-        "Book Id", "Bus Name", "From", "To", "Start", "Stop", "Seats", "Price"
+        "Bus Id", "Bus Name", "From", "To", "Start", "Stop", "Seats", "Price"
     ))
     print("-" * 98)
     print("%-8s %-18s %-15s %-15s %-12s %-12s %-8s %-10s" % (
@@ -280,7 +343,7 @@ def show_all_buses():
     mycursor.execute("Select * from busdetails")
     data = mycursor.fetchall()
     print("%-8s %-18s %-15s %-15s %-12s %-12s %-8s %-10s" % (
-        "Book Id", "Bus Name", "From", "To", "Start", "Stop", "Seats", "Price"
+        "Bus Id", "Bus Name", "From", "To", "Start", "Stop", "Seats", "Price"
     ))
     print("-" * 98)
 
@@ -341,10 +404,11 @@ def search_bus_by_name():
     print("\n%-78s" % "BUS DETAILS BY NAME")
     print("-" * 98)
     while True:
-        name = input("Enter Bus Name:").strip()
+        name = input("Enter Bus Name : ").strip()
         if not name:
-            print("Bus name cannot be empty. Please try again.")
-            continue
+            print("Search cancelled.")
+            mydb.close()
+            return
 
         mycursor.execute(
             "SELECT bid, bname, source, destination, start, stop, total_seat, price "
@@ -353,7 +417,7 @@ def search_bus_by_name():
         )
         data = mycursor.fetchall()
         if not data:
-            print("Sorry, no buses found with that name. Please try again.")
+            print("Sorry, no buses found with that name. Try again or press Enter to return.")
             continue
         break
 
@@ -373,14 +437,12 @@ def search_passenger_by_name():
     mydb = connect_to_mysql("busmanagement")
     mycursor = mydb.cursor()
 
-    name = input("Enter Passenger Name:")
+    name = input("Enter Passenger Name : ").strip()
     print("\n%-78s" % "PASSENGER DETAILS BY NAME")
     print("-" * 85)
     mycursor.execute("select * from passenger where name = %s", (name,))
     data = mycursor.fetchall()
-    count = mycursor.rowcount
-
-    if count == 0:
+    if not data:
         print("Sorry Record Not Found")
     else:
         print("%-8s %-18s %-15s %-16s %-8s %-8s %-12s" % (
