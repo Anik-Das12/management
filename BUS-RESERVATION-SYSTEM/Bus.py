@@ -6,7 +6,7 @@ print("CLASS : XII A2")
 print("ROLL NO : 06")
 print("SCHOOL : JUSCO SCHOOL SOUTH PARK")
 def connect_to_mysql(database=None):
-    password = "pokemon"
+    password = "sscc@123"
     if database is None:
         return mycon.connect(host="localhost", user="root", passwd=password)
     return mycon.connect(
